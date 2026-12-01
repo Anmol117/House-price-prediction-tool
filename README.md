@@ -91,3 +91,18 @@ Tests cover the ML prediction endpoint (`/predict`), dataset/options endpoints (
 ---
 
 Made by Anmol • Powered by FastAPI, scikit-learn, SQLite & React.
+
+
+---
+
+## Deploying Online in 10 Minutes (Vercel + Render)
+
+1. **Deploy Backend on [Render](https://render.com)**:
+   - Create a new **Blueprint** (auto-detects [`render.yaml`](render.yaml)) or a **Web Service** pointing to `Anmol117/House-price-prediction-tool` with **Root Directory** = `backend`, **Build Command** = `pip install -r requirements.txt`, **Start Command** = `python seed.py && uvicorn main:app --host 0.0.0.0 --port $PORT`.
+   - Copy your live backend URL (e.g. `https://homevaluate-api.onrender.com`).
+
+2. **Deploy Frontend on [Vercel](https://vercel.com)**:
+   - Import the same GitHub repository (`Anmol117/House-price-prediction-tool`).
+   - Set **Root Directory** to `frontend` and **Framework Preset** to `Vite`.
+   - Add Environment Variable: `VITE_API_URL` = `https://homevaluate-api.onrender.com` (your Render URL).
+   - Click **Deploy**. (`frontend/vercel.json` handles SPA routing and backend CORS automatically allows `*.vercel.app` origins.)

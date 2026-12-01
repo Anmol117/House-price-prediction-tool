@@ -15,8 +15,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application source
 COPY . .
 
-# Ensure model exists or train if missing
-RUN python train_model.py
+# Train model only if serialized pipeline is missing
+RUN if [ ! -f models/model.joblib ]; then python train_model.py; fi
 
 ENV PORT=8000
 ENV MODEL_PATH=models/model.joblib
@@ -24,4 +24,4 @@ ENV CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8000
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "python seed.py && uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]

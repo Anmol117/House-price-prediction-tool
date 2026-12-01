@@ -76,11 +76,13 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# 1. Configure CORS Middleware
+# 1. Configure CORS Middleware (allows local origins + deployed *.vercel.app domains)
 origins = [origin.strip() for origin in CORS_ALLOWED_ORIGINS.split(",") if origin.strip()]
+cors_origin_regex = os.getenv("CORS_ORIGIN_REGEX", r"^https://[a-zA-Z0-9-]+\.vercel\.app$")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins if origins else ["*"],
+    allow_origin_regex=cors_origin_regex or None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

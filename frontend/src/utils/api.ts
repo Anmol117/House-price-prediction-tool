@@ -1,9 +1,10 @@
 import axios from 'axios';
 
-export const API_BASE_URL =
+export const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.REACT_APP_API_URL ||
-  'http://localhost:8000';
+  'http://localhost:8000'
+).replace(/\/+$/, '');
 
 export const TOKEN_STORAGE_KEY = 'homevaluate_access_token';
 

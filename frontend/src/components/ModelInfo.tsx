@@ -13,10 +13,11 @@ import {
 import { ModelInfoData } from '../types';
 import { formatINR } from '../utils/formatting';
 
-const API_BASE_URL =
+const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.REACT_APP_API_URL ||
-  'http://localhost:8000';
+  'http://localhost:8000'
+).replace(/\/+$/, '');
 
 const fallbackModelInfo: ModelInfoData = {
   best_model: 'Random Forest',

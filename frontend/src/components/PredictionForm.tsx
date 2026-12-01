@@ -20,10 +20,11 @@ import {
 import { validateField, validateForm } from '../utils/validation';
 import { PredictionResult } from './PredictionResult';
 
-const API_BASE_URL =
+const API_BASE_URL = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.REACT_APP_API_URL ||
-  'http://localhost:8000';
+  'http://localhost:8000'
+).replace(/\/+$/, '');
 
 const initialFormData: FormData = {
   area_sqft: '',
