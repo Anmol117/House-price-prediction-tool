@@ -1,5 +1,5 @@
 /**
- * Type definitions for the HomeValuate AI Indian Real Estate Price Prediction application.
+ * Type definitions for the HomeValuate AI Indian Real Estate Platform.
  */
 
 export interface FormData {
@@ -70,5 +70,94 @@ export interface ModelInfoData {
     test_records?: number;
     cities_count?: number;
     source?: string;
+  };
+}
+
+// =====================================================================
+// Buyer-Seller Platform Types
+// =====================================================================
+
+export type UserRole = 'buyer' | 'seller' | 'admin';
+
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: UserRole;
+  phone: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
+export type DealBadgeType = 'Fair Deal' | 'Underpriced' | 'Overpriced';
+
+export interface PropertyListing {
+  id: number;
+  seller_id: number;
+  seller_name?: string;
+  seller_phone?: string;
+  seller_email?: string;
+  title: string;
+  description: string;
+  city: string;
+  locality: string;
+  area_sqft: number;
+  bedrooms: number;
+  bathrooms: number;
+  property_type: string;
+  furnishing: string;
+  asking_price: number;
+  predicted_price: number;
+  deal_badge: DealBadgeType;
+  price_diff_percent: number;
+  image_path: string;
+  status: 'available' | 'sold';
+  created_at: string;
+  is_favorited: boolean;
+}
+
+export interface PaginatedProperties {
+  items: PropertyListing[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+export interface Inquiry {
+  id: number;
+  property_id: number;
+  property_title?: string;
+  buyer_id: number;
+  buyer_name: string;
+  buyer_email: string;
+  buyer_phone: string;
+  message: string;
+  created_at: string;
+}
+
+export interface LandingStats {
+  properties_listed: number;
+  available_properties: number;
+  predictions_made: number;
+  inquiries_count: number;
+  cities_covered: number;
+  featured_listings: PropertyListing[];
+}
+
+export interface SellerDashboardData {
+  properties: PropertyListing[];
+  inquiries: Inquiry[];
+  stats: {
+    total_listings: number;
+    available_count: number;
+    sold_count: number;
+    total_inquiries: number;
+    avg_diff_percent: number;
   };
 }

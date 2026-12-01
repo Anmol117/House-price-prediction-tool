@@ -190,3 +190,130 @@ class ErrorResponse(BaseModel):
         ...,
         description="Descriptive error message"
     )
+
+
+# =====================================================================
+# Buyer-Seller Platform Schemas (Auth, Properties, Inquiries, Favorites)
+# =====================================================================
+
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., min_length=5, max_length=150)
+    password: str = Field(..., min_length=6, max_length=128)
+    role: Literal["buyer", "seller"] = Field(default="buyer")
+    phone: str = Field(default="", max_length=20)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if "@" not in cleaned or "." not in cleaned.split("@")[-1]:
+            raise ValueError("Please provide a valid email address")
+        return cleaned
+
+    @field_validator("name", "phone")
+    @classmethod
+    def strip_text(cls, v: str) -> str:
+        return v.strip()
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=150)
+    password: str = Field(..., min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
+
+
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    role: str
+    phone: str
+    created_at: str
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class PropertyResponse(BaseModel):
+    id: int
+    seller_id: int
+    seller_name: Optional[str] = None
+    seller_phone: Optional[str] = None
+    seller_email: Optional[str] = None
+    title: str
+    description: str
+    city: str
+    locality: str
+    area_sqft: float
+    bedrooms: int
+    bathrooms: float
+    property_type: str
+    furnishing: str
+    asking_price: float
+    predicted_price: float
+    deal_badge: str
+    price_diff_percent: float
+    image_path: str
+    status: str
+    created_at: str
+    is_favorited: bool = False
+
+
+class PaginatedPropertiesResponse(BaseModel):
+    items: List[PropertyResponse]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
+
+
+class InquiryCreateRequest(BaseModel):
+    message: str = Field(..., min_length=5, max_length=1000)
+
+    @field_validator("message")
+    @classmethod
+    def clean_message(cls, v: str) -> str:
+        cleaned = v.strip()
+        if len(cleaned) < 5:
+            raise ValueError("Inquiry message must be at least 5 characters")
+        return cleaned
+
+
+class InquiryResponse(BaseModel):
+    id: int
+    property_id: int
+    property_title: Optional[str] = None
+    buyer_id: int
+    buyer_name: str
+    buyer_email: str
+    buyer_phone: str
+    message: str
+    created_at: str
+
+
+class StatusUpdateRequest(BaseModel):
+    status: Literal["available", "sold"]
+
+
+class LandingStatsResponse(BaseModel):
+    properties_listed: int
+    available_properties: int
+    predictions_made: int
+    inquiries_count: int
+    cities_covered: int
+    featured_listings: List[PropertyResponse]
+
+
+class SellerDashboardResponse(BaseModel):
+    properties: List[PropertyResponse]
+    inquiries: List[InquiryResponse]
+    stats: Dict[str, Any]
+

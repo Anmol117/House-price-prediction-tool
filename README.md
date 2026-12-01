@@ -1,172 +1,93 @@
-# HomeValuate AI — Indian Real Estate Price Prediction Engine
+# HomeValuate AI — House Price Prediction & Buyer–Seller Platform
 
-Production-grade machine learning web application predicting residential property prices across major Indian metropolitan markets (**Bengaluru, Chennai, Delhi NCR, Hyderabad, Kolkata, Mumbai, Pune**). Built with **FastAPI**, **scikit-learn**, and **React 18 (TypeScript + Vite)**.
-
----
-
-## Architecture Overview
-
-```
-               ┌───────────────────────┐
-               │    User Browser       │
-               └───────────┬───────────┘
-                           │ HTTP (INR Formatting, Cascading Dropdowns)
-                           ▼
-               ┌───────────────────────┐
-               │ React + Vite Frontend │  (Port 3000 / 5173)
-               └───────────┬───────────┘
-                           │ REST API (JSON)
-                           ▼
-               ┌───────────────────────┐
-               │    FastAPI Backend    │  (Port 8000)
-               └───────────┬───────────┘
-                           │ Pipeline Serving
-                           ▼
-               ┌────────────────────────────────────────────────────────┐
-               │ Scikit-Learn Pipeline (models/model.joblib)            │
-               │ • OneHotEncoder (city, locality, type, furnishing)     │
-               │ • ColumnTransformer (passthrough area, bhk, bathrooms) │
-               │ • Random Forest Regressor (log1p price target)         │
-               └────────────────────────────────────────────────────────┘
-```
+Full-stack machine learning web application and real estate marketplace for Indian metropolitan cities (**Bengaluru, Chennai, Delhi NCR, Hyderabad, Kolkata, Mumbai, Pune**). Built with **FastAPI**, **scikit-learn**, **SQLite**, and **React 18 (TypeScript + Vite)**.
 
 ---
 
 ## Key Features
 
-- **Indian Real Estate Features**:
-  - `area_sqft`: Super built-up / carpet area (200 – 20,000 sq ft)
-  - `bhk`: Bedrooms / BHK count (1 – 10)
-  - `bathrooms`: Bathroom count (1 – 10)
-  - `city`: 7 Metropolitan Hubs (Bengaluru, Chennai, Delhi NCR, Hyderabad, Kolkata, Mumbai, Pune)
-  - `locality`: Cascading neighborhood dropdown (Wakad, Baner, Whitefield, Andheri West, etc.)
-  - `property_type`: Apartment, Builder Floor, Independent House, Villa
-  - `furnishing`: Furnished, Semi-furnished, Unfurnished
-- **Empirical Prediction Intervals**: Replaces arbitrary ±10% ranges with empirical 90% prediction intervals derived from 5th and 95th percentile residual ratios on holdout test listings.
-- **Indian Currency Representation**: Full support for Indian rupee formatting (`en-IN` `₹82,00,000`) and standard Indian real estate notations (`₹82.00 Lakh`, `₹1.50 Cr`).
-- **3-Model ML Benchmark**: Rigorous 80/20 train/test evaluation across Linear Regression, Random Forest, and Gradient Boosting.
-- **Compliance & Disclaimer**: Built-in market listing disclaimers and input sanitization against XSS/injection.
+### 1. Landing Page (`/`) & AI Price Predictor (`/predict`)
+- **Responsive Landing Page**: Hero CTA, live SQLite platform stats strip, feature highlights, 3-step guide, and latest featured property listings.
+- **ML Price Estimator (`/predict`)**: Preserves the full Random Forest valuation pipeline (`area_sqft`, `bhk`, `bathrooms`, `city`, cascading `locality`, `property_type`, `furnishing`) returning INR valuations in **Lakh / Crore** notation alongside empirical **90% prediction intervals**.
+- **3-Model Benchmark (`/about`)**: Compares Linear Regression, Gradient Boosting, and Random Forest evaluated on 29,624 cleaned Indian housing listings.
+
+### 2. Buyer–Seller Marketplace Platform
+- **Authentication (`/login`, `/register`)**: Role-based Buyer / Seller / Admin accounts using salted **PBKDF2-HMAC-SHA256** password hashing and signed HMAC-SHA256 bearer tokens.
+- **Seller Workflow (`/sell`, `/dashboard`)**:
+  - Add & edit listings using the ML model inputs with a **"Get Suggested Price"** button powered by `/predict`.
+  - Upload property images saved to `backend/static/uploads/` (validated extension & 5 MB size limit).
+  - Manage listings (Edit, Delete, Mark as Sold / Reopen), view buyer inquiries per listing, and explore a **Price vs. Area** comparison chart.
+- **Buyer Workflow (`/properties`, `/properties/:id`, `/favorites`)**:
+  - Search by keyword and filter by city, price range, BHK, and availability; sort by newest, price, or best AI deal; paginate cleanly.
+  - Property detail page compares **Asking Price vs. AI-Predicted Price** with **Underpriced / Fair Deal / Overpriced** badges (within ±10% = Fair Deal).
+  - Save/unsave properties to Wishlist (`Favorites`) and send direct inquiries to sellers.
+- **Admin Moderation (`/admin`)**: View registered users and remove spam accounts/listings.
 
 ---
 
-## Machine Learning Benchmark
-
-Evaluated on 5,925 test listings from an 80/20 train/test split of 29,624 real Indian property records:
-
-| Model Architecture | Test R² Score | Mean Absolute Error (MAE) | Root Mean Squared Error (RMSE) | Production Status |
-|---|---|---|---|---|
-| **Linear Regression** | 0.1502 | ₹48,17,168.01 | ₹1,30,49,671.28 | Baseline |
-| **Gradient Boosting** | 0.3656 | ₹48,02,673.11 | ₹1,12,74,847.46 | Benchmark |
-| **Random Forest (100 Trees)** | **0.4278** | **₹47,52,048.42** | **₹1,07,08,244.89** | **Active Production Model** |
-
----
-
-## Environment Variables
-
-| Variable | Scope | Required | Default | Description / Example |
-|---|---|---|---|---|
-| `MODEL_PATH` | Backend | Yes | `models/model.joblib` | Path to trained model pipeline (`.joblib`) |
-| `PORT` | Backend | No | `8000` | Port for FastAPI server (1024 – 65535) |
-| `CORS_ALLOWED_ORIGINS` | Backend | No | `http://localhost:3000,http://localhost:5173` | Comma-separated list of allowed origins |
-| `VITE_API_URL` | Frontend | No | `http://localhost:8000` | Backend API URL used during development & build |
-
----
-
-## Getting Started Locally
+## Quick Start (One Command)
 
 ### Prerequisites
 - **Python 3.10+** (Python 3.11 recommended)
-- **Node.js 18+** & **npm 9+**
+- **Node.js 18+** & **npm**
 
-### 1. Backend Setup
-
+### First-Time Setup
 ```bash
+# 1. Install backend dependencies
 cd backend
-
-# Create virtual environment
-python -m venv venv
-venv\Scripts\activate   # Windows
-# source venv/bin/activate  # macOS/Linux
-
-# Install dependencies
 pip install -r requirements.txt
 
-# Download and clean dataset (creates backend/data/india_housing.csv)
-python prepare_dataset.py
-
-# Train & benchmark models (creates models/model.joblib & models/model_meta.json)
-python train_model.py
-
-# Run test suite
-pytest
-
-# Start FastAPI server (runs on http://localhost:8000)
-uvicorn main:app --reload --port 8000
-```
-
-### 2. Frontend Setup
-
-```bash
-cd frontend
-
-# Install dependencies
+# 2. Install frontend dependencies
+cd ../frontend
 npm install
-
-# Run TypeScript build check
-npm run build
-
-# Start development server (runs on http://localhost:3000 or http://localhost:5173)
-npm run dev
+cd ..
 ```
+
+### Run Entire Application with One Command
+From the project root:
+```bash
+python run.py
+```
+This automatically initializes & seeds the SQLite database (`backend/house_platform.db`) if empty, launches the **FastAPI Backend** on `http://localhost:8000`, and starts the **React Frontend** on `http://localhost:3000`.
+
+- **Web App**: [http://localhost:3000](http://localhost:3000)
+- **API Swagger Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ---
 
-## API Endpoints
+## Demo Login Credentials (`backend/seed.py`)
 
-### 1. `POST /predict`
-Predict property price based on Indian property specifications.
-- **Request Body**:
-  ```json
-  {
-    "area_sqft": 1150.0,
-    "bhk": 2,
-    "bathrooms": 2.0,
-    "city": "Pune",
-    "locality": "Wakad",
-    "property_type": "Apartment",
-    "furnishing": "Semi-furnished"
-  }
-  ```
-- **Response (200 OK)**:
-  ```json
-  {
-    "predicted_price": 8173322.48,
-    "price_range": {
-      "lower": 3342888.89,
-      "upper": 23383875.62
-    },
-    "currency": "INR",
-    "confidence_metrics": {
-      "confidence_interval": {
-        "lower_bound": 3342888.89,
-        "upper_bound": 23383875.62
-      }
-    }
-  }
-  ```
+Running `python run.py` (or `python backend/seed.py`) populates 10 Indian metropolitan listings and 3 demo accounts:
 
-### 2. `GET /options`
-Returns available dropdown choices (cities, cascading localities, property types, furnishing types).
+| Role | Email | Password | Capabilities |
+|---|---|---|---|
+| **Buyer** | `buyer@demo.com` | `Buyer@123` | Browse, filter, save favorites, send inquiries |
+| **Seller** | `seller@demo.com` | `Seller@123` | Add/edit/delete/mark sold listings, ML pricing, view inquiries & chart |
+| **Admin** | `admin@demo.com` | `Admin@123` | Full moderation dashboard (`/admin`) + all seller/buyer tools |
 
-### 3. `GET /model-info`
-Provides model architecture, benchmark comparison table, empirical interval ratios, and dataset documentation.
+*(Login page also includes one-click "Demo Buyer / Demo Seller / Demo Admin" autofill buttons.)*
 
-### 4. `GET /health`
-Verifies backend status and model loading.
-- **Response (200 OK)**:
-  ```json
-  {
-    "status": "healthy",
-    "model_loaded": true
-  }
-  ```
+---
+
+## Environment Variables (`backend/.env`)
+
+Copy `backend/.env.example` to `backend/.env` before deploying:
+- `MODEL_PATH`: Path to trained ML model (`models/model.joblib`)
+- `DATABASE_PATH`: SQLite DB file path (`house_platform.db`)
+- `SECRET_KEY`: Random hex secret used to sign auth tokens
+- `PORT`: Backend server port (`8000`)
+- `CORS_ALLOWED_ORIGINS`: Allowed frontend origins
+
+---
+
+## Running Tests
+
+```bash
+cd backend
+pytest -v
+```
+Tests cover the ML prediction endpoint (`/predict`), dataset/options endpoints (`/options`, `/model-info`), health check, password hashing, deal badge classification, buyer/seller access controls, listing CRUD, image uploads, inquiries, and favorites.
+
+---
+
+Made by Anmol • Powered by FastAPI, scikit-learn, SQLite & React.

@@ -3,7 +3,7 @@ API routes for Indian Metropolitan House Price Prediction.
 """
 
 import logging
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 
 from schemas import (
@@ -18,6 +18,8 @@ from schemas import (
 )
 from utils import sanitize_location
 from models import ModelServer
+from db import log_prediction
+from auth import get_optional_user
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -45,7 +47,7 @@ def set_model_server(ms: ModelServer) -> None:
         500: {"model": ErrorResponse, "description": "Model prediction failure"}
     }
 )
-async def predict(request: PropertyDetailsRequest) -> PredictionResponse:
+async def predict(request: PropertyDetailsRequest, http_request: Request) -> PredictionResponse:
     """
     Predict Indian house price based on property characteristics.
     
@@ -92,6 +94,17 @@ async def predict(request: PropertyDetailsRequest) -> PredictionResponse:
                 detail="prediction service unavailable"
             )
         
+        # Optionally record prediction log for analytics (never fail prediction if DB is uninitialized)
+        try:
+            user = get_optional_user(http_request)
+            log_prediction(
+                property_data,
+                predicted_price,
+                user["id"] if user else None
+            )
+        except Exception:
+            pass
+
         return PredictionResponse(
             predicted_price=predicted_price,
             price_range=PriceRange(

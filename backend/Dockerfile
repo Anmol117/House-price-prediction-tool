@@ -19,8 +19,8 @@ COPY . .
 RUN python train_model.py
 
 ENV PORT=8000
-ENV MODEL_PATH=models/model.pkl
-ENV CORS_ALLOWED_ORIGINS=http://localhost:3000
+ENV MODEL_PATH=models/model.joblib
+ENV CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8000
 
 EXPOSE 8000
 

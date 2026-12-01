@@ -16,6 +16,12 @@ dist/
 build/
 *.egg-info/
 
+# SQLite Database & Uploaded Media
+*.db
+*.sqlite
+*.sqlite3
+backend/static/uploads/
+
 # Environment configurations
 .env
 .env.local

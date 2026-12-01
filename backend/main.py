@@ -14,11 +14,13 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from contextlib import asynccontextmanager
 
+from db import init_db
 from models import ModelServer
-from routes import router, set_model_server
+from routes import router, platform_router, set_model_server
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -43,7 +45,10 @@ def validate_port(port_str: str) -> int:
 # Get configuration from environment variables
 MODEL_PATH = os.getenv("MODEL_PATH", "models/model.joblib")
 PORT = validate_port(os.getenv("PORT", "8000"))
-CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173")
+CORS_ALLOWED_ORIGINS = os.getenv(
+    "CORS_ALLOWED_ORIGINS",
+    "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000",
+)
 
 # Resolve relative MODEL_PATH relative to backend directory
 if MODEL_PATH and not os.path.isabs(MODEL_PATH):
@@ -54,7 +59,8 @@ model_server = ModelServer()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load model on application startup."""
+    """Initialize SQLite DB and load ML model on application startup."""
+    init_db()
     if os.path.exists(MODEL_PATH):
         model_server.load_model(MODEL_PATH)
     else:
@@ -80,18 +86,21 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 2. Request Size Limit Middleware (1 MB maximum)
+# 2. Request Size Limit Middleware (1 MB JSON / 6 MB multipart image uploads)
 MAX_CONTENT_LENGTH = 1024 * 1024  # 1 MB
+MAX_MULTIPART_LENGTH = 6 * 1024 * 1024  # 6 MB
 
 @app.middleware("http")
 async def limit_request_size(request: Request, call_next):
-    """Ensure request body does not exceed 1 MB."""
+    """Ensure request body does not exceed allowed limits."""
     content_length = request.headers.get("content-length")
-    if content_length and int(content_length) > MAX_CONTENT_LENGTH:
+    content_type = request.headers.get("content-type", "")
+    limit = MAX_MULTIPART_LENGTH if "multipart/form-data" in content_type else MAX_CONTENT_LENGTH
+    if content_length and int(content_length) > limit:
         logger.warning(f"Request payload too large: {content_length} bytes from {request.client.host if request.client else 'unknown'}")
         return JSONResponse(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            content={"error": "Request body exceeds maximum allowed size of 1 MB"}
+            content={"error": f"Request body exceeds maximum allowed size of {limit // (1024 * 1024)} MB"}
         )
     return await call_next(request)
 
@@ -130,8 +139,14 @@ async def general_exception_handler(request: Request, exc: Exception):
         content={"error": "Internal server error"}
     )
 
+# Ensure static uploads directory exists and serve uploaded property images
+STATIC_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "static"))
+os.makedirs(os.path.join(STATIC_DIR, "uploads"), exist_ok=True)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
 # Mount API routes
 app.include_router(router)
+app.include_router(platform_router)
 
 @app.get("/")
 async def root():
